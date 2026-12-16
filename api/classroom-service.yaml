@@ -1,0 +1,464 @@
+openapi: 3.1.0
+info:
+  title: classroom-service
+  version: 1.0.0
+  description: Учебный доступ и кабинет студента.
+servers:
+  - url: https://learning.example.edu
+    description: Учебный адрес API Gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: public
+    description: Публичные маршруты через Gateway.
+  - name: internal
+    description: Маршруты для бизнес-сервисов во внутренней сети.
+paths:
+  /api/v1/memberships:
+    get:
+      tags:
+        - public
+      operationId: listMyMemberships
+      summary: Получить активные потоки
+      description: Только студент. Показывает активные участия текущего пользователя. Порядок по enrollmentId.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Номер страницы, начиная с 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: size
+          in: query
+          required: false
+          description: Размер страницы.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+      responses:
+        "200":
+          description: Запрос выполнен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipPage"
+              example:
+                items:
+                  - enrollmentId: 10000000-0000-4000-8000-000000000004
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    schedule:
+                      - day: MON
+                        start: 09:00
+                        end: 10:30
+                        room: А-101
+                page: 1
+                size: 20
+                total: 1
+        "400":
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/validation-error
+                title: Некорректный запрос
+                status: 400
+                detail: Исправьте параметры или тело запроса.
+                code: VALIDATION_ERROR
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "401":
+          description: Требуется токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unauthenticated
+                title: Требуется токен
+                status: 401
+                detail: Предъявите действующий токен с нужной аудиторией.
+                code: UNAUTHENTICATED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/forbidden
+                title: Доступ запрещён
+                status: 403
+                detail: Роль или права пользователя не позволяют выполнить операцию.
+                code: FORBIDDEN
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "429":
+          description: Слишком много запросов
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/rate-limited
+                title: Слишком много запросов
+                status: 429
+                detail: Повторите запрос после паузы.
+                code: RATE_LIMITED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "503":
+          description: Временная недоступность
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unavailable
+                title: Временная недоступность
+                status: 503
+                detail: Повторите запрос после восстановления зависимости.
+                code: UNAVAILABLE
+                correlationId: 10000000-0000-4000-8000-000000000071
+  /internal/v1/offerings/{offeringId}/students/{studentId}/access:
+    get:
+      tags:
+        - internal
+      operationId: checkStudentAccess
+      summary: Проверить активное участие
+      description: Вызывает Gradebook. Возвращает active=false для отсутствующего, подготовленного или
+        отозванного участия.
+      servers:
+        - url: https://classroom-service.learning.internal
+          description: Адрес сервиса во внутренней сети
+      security:
+        - serviceOAuth: []
+      parameters:
+        - name: offeringId
+          in: path
+          required: true
+          description: Идентификатор ресурса.
+          schema:
+            type: string
+            format: uuid
+          example: 10000000-0000-4000-8000-000000000001
+        - name: studentId
+          in: path
+          required: true
+          description: Идентификатор ресурса.
+          schema:
+            type: string
+            format: uuid
+          example: 10000000-0000-4000-8000-000000000002
+      responses:
+        "200":
+          description: Запрос выполнен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Access"
+              example:
+                offeringId: 10000000-0000-4000-8000-000000000001
+                studentId: 10000000-0000-4000-8000-000000000002
+                active: true
+        "400":
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/validation-error
+                title: Некорректный запрос
+                status: 400
+                detail: Исправьте параметры или тело запроса.
+                code: VALIDATION_ERROR
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "401":
+          description: Требуется токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unauthenticated
+                title: Требуется токен
+                status: 401
+                detail: Предъявите действующий токен с нужной аудиторией.
+                code: UNAUTHENTICATED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/forbidden
+                title: Доступ запрещён
+                status: 403
+                detail: Роль или права пользователя не позволяют выполнить операцию.
+                code: FORBIDDEN
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "503":
+          description: Временная недоступность
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unavailable
+                title: Временная недоступность
+                status: 503
+                detail: Повторите запрос после восстановления зависимости.
+                code: UNAVAILABLE
+                correlationId: 10000000-0000-4000-8000-000000000071
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен пользователя Keycloak.
+    serviceOAuth:
+      type: oauth2
+      description: Сервисный токен Keycloak, проверяется право на внутренний маршрут.
+      flows:
+        clientCredentials:
+          tokenUrl: https://learning.example.edu/auth/realms/university/protocol/openid-connect/token
+          scopes: {}
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - correlationId
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+        correlationId:
+          type: string
+          format: uuid
+    ScheduleSlot:
+      type: object
+      additionalProperties: false
+      required:
+        - day
+        - start
+        - end
+        - room
+      properties:
+        day:
+          type: string
+          enum:
+            - MON
+            - TUE
+            - WED
+            - THU
+            - FRI
+            - SAT
+            - SUN
+        start:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        end:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        room:
+          type: string
+          minLength: 1
+    Membership:
+      type: object
+      additionalProperties: false
+      required:
+        - enrollmentId
+        - offeringId
+        - schedule
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        offeringId:
+          type: string
+          format: uuid
+        schedule:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleSlot"
+    MembershipPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+    Access:
+      type: object
+      additionalProperties: false
+      required:
+        - offeringId
+        - studentId
+        - active
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+    AccessPrepared:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.prepared.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000094
+          eventType: classroom.access.prepared.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+    AccessRejected:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.rejected.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+            - reason
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum:
+                - ACCESS_REJECTED
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000095
+          eventType: classroom.access.rejected.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+            reason: ACCESS_REJECTED

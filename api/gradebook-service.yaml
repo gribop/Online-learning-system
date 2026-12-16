@@ -1,0 +1,376 @@
+openapi: 3.1.0
+info:
+  title: gradebook-service
+  version: 1.0.0
+  description: Запись оценок и чтение личного журнала.
+servers:
+  - url: https://learning.example.edu
+    description: Учебный адрес API Gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: public
+    description: Публичные маршруты через Gateway.
+paths:
+  /api/v1/grades:
+    get:
+      tags:
+        - public
+      operationId: listMyGrades
+      summary: Получить свои оценки
+      description: Только студент. Порядок по gradedAt и gradeId по убыванию.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Номер страницы, начиная с 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: size
+          in: query
+          required: false
+          description: Размер страницы.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+      responses:
+        "200":
+          description: Запрос выполнен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GradePage"
+              example:
+                items:
+                  - gradeId: 10000000-0000-4000-8000-000000000006
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    studentId: 10000000-0000-4000-8000-000000000002
+                    workId: 10000000-0000-4000-8000-000000000007
+                    score: 5
+                    teacherId: 10000000-0000-4000-8000-000000000003
+                    gradedAt: 2026-09-01T10:00:00Z
+                page: 1
+                size: 20
+                total: 1
+        "400":
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/validation-error
+                title: Некорректный запрос
+                status: 400
+                detail: Исправьте параметры или тело запроса.
+                code: VALIDATION_ERROR
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "401":
+          description: Требуется токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unauthenticated
+                title: Требуется токен
+                status: 401
+                detail: Предъявите действующий токен с нужной аудиторией.
+                code: UNAUTHENTICATED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/forbidden
+                title: Доступ запрещён
+                status: 403
+                detail: Роль или права пользователя не позволяют выполнить операцию.
+                code: FORBIDDEN
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "429":
+          description: Слишком много запросов
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/rate-limited
+                title: Слишком много запросов
+                status: 429
+                detail: Повторите запрос после паузы.
+                code: RATE_LIMITED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "503":
+          description: Временная недоступность
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unavailable
+                title: Временная недоступность
+                status: 503
+                detail: Повторите запрос после восстановления зависимости.
+                code: UNAVAILABLE
+                correlationId: 10000000-0000-4000-8000-000000000071
+    post:
+      tags:
+        - public
+      operationId: recordGrade
+      summary: Выставить оценку
+      description: Только назначенный преподаватель. Проверяет активность участия и назначение преподавателя.
+        Для одной тройки поток–студент–работа допускается одна оценка.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Ключ одного логического запроса. Для повтора с тем же телом и от того же пользователя
+            используйте исходный ключ.
+          schema:
+            type: string
+            format: uuid
+          example: 10000000-0000-4000-8000-000000000080
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordGrade"
+            example:
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+              workId: 10000000-0000-4000-8000-000000000007
+              score: 5
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Grade"
+              example:
+                gradeId: 10000000-0000-4000-8000-000000000006
+                offeringId: 10000000-0000-4000-8000-000000000001
+                studentId: 10000000-0000-4000-8000-000000000002
+                workId: 10000000-0000-4000-8000-000000000007
+                score: 5
+                teacherId: 10000000-0000-4000-8000-000000000003
+                gradedAt: 2026-09-01T10:00:00Z
+        "400":
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/validation-error
+                title: Некорректный запрос
+                status: 400
+                detail: Исправьте параметры или тело запроса.
+                code: VALIDATION_ERROR
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "401":
+          description: Требуется токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unauthenticated
+                title: Требуется токен
+                status: 401
+                detail: Предъявите действующий токен с нужной аудиторией.
+                code: UNAUTHENTICATED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/forbidden
+                title: Доступ запрещён
+                status: 403
+                detail: Роль или права пользователя не позволяют выполнить операцию.
+                code: FORBIDDEN
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "404":
+          description: Поток не найден
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/offering-not-found
+                title: Поток не найден
+                status: 404
+                detail: Указанный поток отсутствует в каталоге.
+                code: OFFERING_NOT_FOUND
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "409":
+          description: Участие неактивно
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/participation-inactive
+                title: Участие неактивно
+                status: 409
+                detail: Конфликты также включают GRADE_ALREADY_EXISTS и IDEMPOTENCY_CONFLICT.
+                code: PARTICIPATION_INACTIVE
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "429":
+          description: Слишком много запросов
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/rate-limited
+                title: Слишком много запросов
+                status: 429
+                detail: Повторите запрос после паузы.
+                code: RATE_LIMITED
+                correlationId: 10000000-0000-4000-8000-000000000071
+        "503":
+          description: Временная недоступность
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: https://learning.example.edu/problems/unavailable
+                title: Временная недоступность
+                status: 503
+                detail: Повторите запрос после восстановления зависимости.
+                code: UNAVAILABLE
+                correlationId: 10000000-0000-4000-8000-000000000071
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен пользователя Keycloak.
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - correlationId
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+        correlationId:
+          type: string
+          format: uuid
+    RecordGrade:
+      type: object
+      additionalProperties: false
+      required:
+        - offeringId
+        - studentId
+        - workId
+        - score
+      properties:
+        offeringId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        workId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 2
+          maximum: 5
+    Grade:
+      type: object
+      additionalProperties: false
+      required:
+        - gradeId
+        - offeringId
+        - studentId
+        - workId
+        - score
+        - teacherId
+        - gradedAt
+      properties:
+        gradeId:
+          type: string
+          format: uuid
+        offeringId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        workId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 2
+          maximum: 5
+        teacherId:
+          type: string
+          format: uuid
+        gradedAt:
+          type: string
+          format: date-time
+    GradePage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - size
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Grade"
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
