@@ -219,18 +219,39 @@ paths:
                 code: OFFERING_NOT_FOUND
                 correlationId: 10000000-0000-4000-8000-000000000071
         "409":
-          description: Участие неактивно
+          description: Операцию нельзя завершить из-за состояния ресурса или конфликта с предыдущим запросом.
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-              example:
-                type: https://learning.example.edu/problems/participation-inactive
-                title: Участие неактивно
-                status: 409
-                detail: Конфликты также включают GRADE_ALREADY_EXISTS и IDEMPOTENCY_CONFLICT.
-                code: PARTICIPATION_INACTIVE
-                correlationId: 10000000-0000-4000-8000-000000000071
+              examples:
+                participation_inactive:
+                  summary: Участие неактивно
+                  value:
+                    type: https://learning.example.edu/problems/participation-inactive
+                    title: Участие неактивно
+                    status: 409
+                    detail: Classroom ещё не подтвердил активное участие студента в потоке.
+                    code: PARTICIPATION_INACTIVE
+                    correlationId: 10000000-0000-4000-8000-000000000071
+                grade_already_exists:
+                  summary: Оценка уже выставлена
+                  value:
+                    type: https://learning.example.edu/problems/grade-already-exists
+                    title: Оценка уже выставлена
+                    status: 409
+                    detail: По этому потоку, студенту и работе уже есть оценка.
+                    code: GRADE_ALREADY_EXISTS
+                    correlationId: 10000000-0000-4000-8000-000000000071
+                idempotency_conflict:
+                  summary: Ключ связан с другим запросом
+                  value:
+                    type: https://learning.example.edu/problems/idempotency-conflict
+                    title: Ключ связан с другим запросом
+                    status: 409
+                    detail: У ключа сохранено другое тело запроса.
+                    code: IDEMPOTENCY_CONFLICT
+                    correlationId: 10000000-0000-4000-8000-000000000071
         "429":
           description: Слишком много запросов
           content:

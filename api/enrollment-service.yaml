@@ -110,18 +110,48 @@ paths:
                 code: OFFERING_NOT_FOUND
                 correlationId: 10000000-0000-4000-8000-000000000071
         "409":
-          description: Мест нет
+          description: Операцию нельзя завершить из-за состояния ресурса или конфликта с предыдущим запросом.
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-              example:
-                type: https://learning.example.edu/problems/no-seats
-                title: Мест нет
-                status: 409
-                detail: Конфликты также включают ADMISSION_CLOSED, ALREADY_ENROLLED и IDEMPOTENCY_CONFLICT.
-                code: NO_SEATS
-                correlationId: 10000000-0000-4000-8000-000000000071
+              examples:
+                no_seats:
+                  summary: Мест нет
+                  value:
+                    type: https://learning.example.edu/problems/no-seats
+                    title: Мест нет
+                    status: 409
+                    detail: Все места потока уже зарезервированы или подтверждены.
+                    code: NO_SEATS
+                    correlationId: 10000000-0000-4000-8000-000000000071
+                admission_closed:
+                  summary: Приём завершён
+                  value:
+                    type: https://learning.example.edu/problems/admission-closed
+                    title: Приём завершён
+                    status: 409
+                    detail: Срок приёма заявок на поток истёк.
+                    code: ADMISSION_CLOSED
+                    correlationId: 10000000-0000-4000-8000-000000000071
+                already_enrolled:
+                  summary: Заявка на этот поток уже есть
+                  value:
+                    type: https://learning.example.edu/problems/already-enrolled
+                    title: Заявка на этот поток уже есть
+                    status: 409
+                    detail: У студента уже есть заявка PENDING или CONFIRMED для потока.
+                    code: ALREADY_ENROLLED
+                    correlationId: 10000000-0000-4000-8000-000000000071
+                idempotency_conflict:
+                  summary: Ключ связан с другим запросом
+                  value:
+                    type: https://learning.example.edu/problems/idempotency-conflict
+                    title: Ключ связан с другим запросом
+                    status: 409
+                    detail: Для текущей попытки записи используйте исходное тело запроса.
+                    code: IDEMPOTENCY_CONFLICT
+                    correlationId: 10000000-0000-4000-8000-000000000071
         "429":
           description: Слишком много запросов
           content:
@@ -171,11 +201,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Enrollment"
-              example:
-                enrollmentId: 10000000-0000-4000-8000-000000000004
-                offeringId: 10000000-0000-4000-8000-000000000001
-                status: PENDING
-                expiresAt: 2026-09-01T10:02:00Z
+              examples:
+                pending:
+                  summary: Резерв ожидает подготовки
+                  value:
+                    enrollmentId: 10000000-0000-4000-8000-000000000004
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    status: PENDING
+                    expiresAt: 2026-09-01T10:02:00Z
+                confirmed:
+                  summary: Место закреплено
+                  value:
+                    enrollmentId: 10000000-0000-4000-8000-000000000004
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    status: CONFIRMED
+                    expiresAt: 2026-09-01T10:02:00Z
+                expired:
+                  summary: Резерв истёк и место освобождено
+                  value:
+                    enrollmentId: 10000000-0000-4000-8000-000000000004
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    status: CANCELLED
+                    expiresAt: 2026-09-01T10:02:00Z
+                    cancellationReason: TIMEOUT
+                rejected:
+                  summary: Подготовка отклонена
+                  value:
+                    enrollmentId: 10000000-0000-4000-8000-000000000004
+                    offeringId: 10000000-0000-4000-8000-000000000001
+                    status: CANCELLED
+                    expiresAt: 2026-09-01T10:02:00Z
+                    cancellationReason: ACCESS_REJECTED
         "400":
           description: Некорректный запрос
           content:
@@ -358,6 +414,20 @@ components:
           enum:
             - TIMEOUT
             - ACCESS_REJECTED
+      allOf:
+        - if:
+            properties:
+              status:
+                const: CANCELLED
+            required:
+              - status
+          then:
+            required:
+              - cancellationReason
+          else:
+            not:
+              required:
+                - cancellationReason
     PrepareAccess:
       type: object
       additionalProperties: false

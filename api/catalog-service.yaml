@@ -269,7 +269,8 @@ paths:
         - url: https://catalog-service.learning.internal
           description: Адрес сервиса во внутренней сети
       security:
-        - serviceOAuth: []
+        - serviceOAuth:
+            - admission:read
       parameters:
         - name: offeringId
           in: path
@@ -372,7 +373,8 @@ paths:
         - url: https://catalog-service.learning.internal
           description: Адрес сервиса во внутренней сети
       security:
-        - serviceOAuth: []
+        - serviceOAuth:
+            - teaching-assignment:read
       parameters:
         - name: offeringId
           in: path
@@ -470,7 +472,9 @@ components:
       flows:
         clientCredentials:
           tokenUrl: https://learning.example.edu/auth/realms/university/protocol/openid-connect/token
-          scopes: {}
+          scopes:
+            admission:read: Чтение условий приёма для Enrollment.
+            teaching-assignment:read: Проверка назначения преподавателя для Gradebook.
   schemas:
     Problem:
       type: object

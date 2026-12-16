@@ -1,0 +1,741 @@
+asyncapi: 3.1.0
+info:
+  title: Online Learning System RabbitMQ
+  version: 1.0.0
+  description: Контракт обмена сообщениями между Enrollment, Classroom и Notification. Операции send и receive
+    рассматриваются с точки зрения сервиса, указанного в x-service.
+defaultContentType: application/json
+servers:
+  learningBroker:
+    host: rabbitmq.learning.internal:5671
+    pathname: /learning
+    protocol: amqps
+    description: Внутренний брокер. Сервисы используют отдельные учётные записи RabbitMQ и TLS.
+channels:
+  prepareAccess:
+    address: classroom.access.prepare.v1
+    title: Подготовить предварительное участие
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      PrepareAccess:
+        $ref: "#/components/messages/PrepareAccess"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: &a1
+          name: learning.v1
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /learning
+        bindingVersion: 0.3.0
+    x-queues:
+      - classroom.access
+  accessPrepared:
+    address: classroom.access.prepared.v1
+    title: Предварительное участие подготовлено
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      AccessPrepared:
+        $ref: "#/components/messages/AccessPrepared"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: *a1
+        bindingVersion: 0.3.0
+    x-queues:
+      - enrollment.access-results
+  accessRejected:
+    address: classroom.access.rejected.v1
+    title: Подготовка участия отклонена
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      AccessRejected:
+        $ref: "#/components/messages/AccessRejected"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: *a1
+        bindingVersion: 0.3.0
+    x-queues:
+      - enrollment.access-results
+  enrollmentConfirmed:
+    address: enrollment.confirmed.v1
+    title: Запись подтверждена
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      EnrollmentConfirmed:
+        $ref: "#/components/messages/EnrollmentConfirmed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: *a1
+        bindingVersion: 0.3.0
+    x-queues:
+      - classroom.access
+      - notification.enrollment
+  revokeAccess:
+    address: classroom.access.revoke.v1
+    title: Отозвать предварительное участие
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      RevokeAccess:
+        $ref: "#/components/messages/RevokeAccess"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: *a1
+        bindingVersion: 0.3.0
+    x-queues:
+      - classroom.access
+  enrollmentCancelled:
+    address: enrollment.cancelled.v1
+    title: Запись отменена
+    servers:
+      - $ref: "#/servers/learningBroker"
+    messages:
+      EnrollmentCancelled:
+        $ref: "#/components/messages/EnrollmentCancelled"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: *a1
+        bindingVersion: 0.3.0
+    x-queues:
+      - notification.enrollment
+operations:
+  publishPrepareAccess:
+    action: send
+    title: Подготовить предварительное участие
+    channel:
+      $ref: "#/channels/prepareAccess"
+    messages:
+      - $ref: "#/channels/prepareAccess/messages/PrepareAccess"
+    x-service: enrollment-service
+  classroomReceivePrepareAccess:
+    action: receive
+    title: Обработать сообщение в classroom-service
+    channel:
+      $ref: "#/channels/prepareAccess"
+    messages:
+      - $ref: "#/channels/prepareAccess/messages/PrepareAccess"
+    x-service: classroom-service
+    x-queue: classroom.access
+  publishAccessPrepared:
+    action: send
+    title: Предварительное участие подготовлено
+    channel:
+      $ref: "#/channels/accessPrepared"
+    messages:
+      - $ref: "#/channels/accessPrepared/messages/AccessPrepared"
+    x-service: classroom-service
+  enrollmentReceiveAccessPrepared:
+    action: receive
+    title: Обработать сообщение в enrollment-service
+    channel:
+      $ref: "#/channels/accessPrepared"
+    messages:
+      - $ref: "#/channels/accessPrepared/messages/AccessPrepared"
+    x-service: enrollment-service
+    x-queue: enrollment.access-results
+  publishAccessRejected:
+    action: send
+    title: Подготовка участия отклонена
+    channel:
+      $ref: "#/channels/accessRejected"
+    messages:
+      - $ref: "#/channels/accessRejected/messages/AccessRejected"
+    x-service: classroom-service
+  enrollmentReceiveAccessRejected:
+    action: receive
+    title: Обработать сообщение в enrollment-service
+    channel:
+      $ref: "#/channels/accessRejected"
+    messages:
+      - $ref: "#/channels/accessRejected/messages/AccessRejected"
+    x-service: enrollment-service
+    x-queue: enrollment.access-results
+  publishEnrollmentConfirmed:
+    action: send
+    title: Запись подтверждена
+    channel:
+      $ref: "#/channels/enrollmentConfirmed"
+    messages:
+      - $ref: "#/channels/enrollmentConfirmed/messages/EnrollmentConfirmed"
+    x-service: enrollment-service
+  classroomReceiveEnrollmentConfirmed:
+    action: receive
+    title: Обработать сообщение в classroom-service
+    channel:
+      $ref: "#/channels/enrollmentConfirmed"
+    messages:
+      - $ref: "#/channels/enrollmentConfirmed/messages/EnrollmentConfirmed"
+    x-service: classroom-service
+    x-queue: classroom.access
+  notificationReceiveEnrollmentConfirmed:
+    action: receive
+    title: Обработать сообщение в notification-service
+    channel:
+      $ref: "#/channels/enrollmentConfirmed"
+    messages:
+      - $ref: "#/channels/enrollmentConfirmed/messages/EnrollmentConfirmed"
+    x-service: notification-service
+    x-queue: notification.enrollment
+  publishRevokeAccess:
+    action: send
+    title: Отозвать предварительное участие
+    channel:
+      $ref: "#/channels/revokeAccess"
+    messages:
+      - $ref: "#/channels/revokeAccess/messages/RevokeAccess"
+    x-service: enrollment-service
+  classroomReceiveRevokeAccess:
+    action: receive
+    title: Обработать сообщение в classroom-service
+    channel:
+      $ref: "#/channels/revokeAccess"
+    messages:
+      - $ref: "#/channels/revokeAccess/messages/RevokeAccess"
+    x-service: classroom-service
+    x-queue: classroom.access
+  publishEnrollmentCancelled:
+    action: send
+    title: Запись отменена
+    channel:
+      $ref: "#/channels/enrollmentCancelled"
+    messages:
+      - $ref: "#/channels/enrollmentCancelled/messages/EnrollmentCancelled"
+    x-service: enrollment-service
+  notificationReceiveEnrollmentCancelled:
+    action: receive
+    title: Обработать сообщение в notification-service
+    channel:
+      $ref: "#/channels/enrollmentCancelled"
+    messages:
+      - $ref: "#/channels/enrollmentCancelled/messages/EnrollmentCancelled"
+    x-service: notification-service
+    x-queue: notification.enrollment
+components:
+  messages:
+    PrepareAccess:
+      name: PrepareAccess
+      title: Подготовить предварительное участие
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/PrepareAccess"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000090
+            eventType: classroom.access.prepare.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+              schedule:
+                - day: MON
+                  start: 09:00
+                  end: 10:30
+                  room: А-101
+    AccessPrepared:
+      name: AccessPrepared
+      title: Предварительное участие подготовлено
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/AccessPrepared"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000094
+            eventType: classroom.access.prepared.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+    AccessRejected:
+      name: AccessRejected
+      title: Подготовка участия отклонена
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/AccessRejected"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000095
+            eventType: classroom.access.rejected.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+              reason: ACCESS_REJECTED
+    EnrollmentConfirmed:
+      name: EnrollmentConfirmed
+      title: Запись подтверждена
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/EnrollmentConfirmed"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000091
+            eventType: enrollment.confirmed.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+    RevokeAccess:
+      name: RevokeAccess
+      title: Отозвать предварительное участие
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/RevokeAccess"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000092
+            eventType: classroom.access.revoke.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+              reason: TIMEOUT
+    EnrollmentCancelled:
+      name: EnrollmentCancelled
+      title: Запись отменена
+      contentType: application/json
+      correlationId:
+        description: Идентификатор саги записи, равный enrollmentId.
+        location: $message.payload#/correlationId
+      payload:
+        $ref: "#/components/schemas/EnrollmentCancelled"
+      examples:
+        - name: message-1
+          payload:
+            eventId: 10000000-0000-4000-8000-000000000093
+            eventType: enrollment.cancelled.v1
+            occurredAt: 2026-09-01T10:00:00Z
+            schemaVersion: 1
+            correlationId: 10000000-0000-4000-8000-000000000004
+            payload:
+              enrollmentId: 10000000-0000-4000-8000-000000000004
+              offeringId: 10000000-0000-4000-8000-000000000001
+              studentId: 10000000-0000-4000-8000-000000000002
+              reason: TIMEOUT
+  schemas:
+    ScheduleSlot:
+      type: object
+      additionalProperties: false
+      required:
+        - day
+        - start
+        - end
+        - room
+      properties:
+        day:
+          type: string
+          enum:
+            - MON
+            - TUE
+            - WED
+            - THU
+            - FRI
+            - SAT
+            - SUN
+        start:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        end:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        room:
+          type: string
+          minLength: 1
+    PrepareAccess:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.prepare.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+            - schedule
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+            schedule:
+              type: array
+              items:
+                $ref: "#/components/schemas/ScheduleSlot"
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000090
+          eventType: classroom.access.prepare.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+            schedule:
+              - day: MON
+                start: 09:00
+                end: 10:30
+                room: А-101
+    AccessPrepared:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.prepared.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000094
+          eventType: classroom.access.prepared.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+    AccessRejected:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.rejected.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+            - reason
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum:
+                - ACCESS_REJECTED
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000095
+          eventType: classroom.access.rejected.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+            reason: ACCESS_REJECTED
+    EnrollmentConfirmed:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: enrollment.confirmed.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000091
+          eventType: enrollment.confirmed.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+    RevokeAccess:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: classroom.access.revoke.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+            - reason
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum:
+                - TIMEOUT
+                - ACCESS_REJECTED
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000092
+          eventType: classroom.access.revoke.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+            reason: TIMEOUT
+    EnrollmentCancelled:
+      type: object
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - schemaVersion
+        - correlationId
+        - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: enrollment.cancelled.v1
+        occurredAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        correlationId:
+          type: string
+          format: uuid
+          description: Равен payload.enrollmentId.
+        payload:
+          type: object
+          additionalProperties: false
+          required:
+            - enrollmentId
+            - offeringId
+            - studentId
+            - reason
+          properties:
+            enrollmentId:
+              type: string
+              format: uuid
+            offeringId:
+              type: string
+              format: uuid
+            studentId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+              enum:
+                - TIMEOUT
+                - ACCESS_REJECTED
+      examples:
+        - eventId: 10000000-0000-4000-8000-000000000093
+          eventType: enrollment.cancelled.v1
+          occurredAt: 2026-09-01T10:00:00Z
+          schemaVersion: 1
+          correlationId: 10000000-0000-4000-8000-000000000004
+          payload:
+            enrollmentId: 10000000-0000-4000-8000-000000000004
+            offeringId: 10000000-0000-4000-8000-000000000001
+            studentId: 10000000-0000-4000-8000-000000000002
+            reason: TIMEOUT
