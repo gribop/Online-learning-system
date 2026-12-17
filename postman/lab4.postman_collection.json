@@ -1,0 +1,707 @@
+{
+  "info": {
+    "name": "Лабораторная работа № 4 — Электронный журнал",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Локальный стенд через npm start -- --demo. Выполните запросы с токенами, затем сценарии по порядку. Повторите GET статуса, если заявка пока PENDING."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Получить токены",
+      "item": [
+        {
+          "name": "Токен admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/_demo/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"adminToken\", pm.response.json().access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"adminId\", pm.response.json().sub);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Токен teacher",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/_demo/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": \"teacher\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"teacherToken\", pm.response.json().access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"teacherId\", pm.response.json().sub);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Токен student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/_demo/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": \"student\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"studentToken\", pm.response.json().access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"studentId\", pm.response.json().sub);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Токен second",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/_demo/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": \"second\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"secondToken\", pm.response.json().access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"secondId\", pm.response.json().sub);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Токен rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/_demo/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": \"rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"rejectedToken\", pm.response.json().access_token);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"rejectedId\", pm.response.json().sub);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Успешная запись",
+      "item": [
+        {
+          "name": "Опубликовать поток для успешной записи",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/offerings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discipline\": \"Опубликовать поток для успешной записи\",\n  \"teacherId\": \"{{teacherId}}\",\n  \"capacity\": 1,\n  \"acceptUntil\": \"{{acceptUntil}}\",\n  \"schedule\": [\n    {\n      \"day\": \"MON\",\n      \"start\": \"09:00\",\n      \"end\": \"10:30\",\n      \"room\": \"А-101\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"acceptUntil\", new Date(Date.now() + 3600000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"successOffering\", pm.response.json().offeringId);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"successKey\", pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Создать заявку студента",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{successKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/enrollments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{successOffering}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"successLocation\", pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Повторить запрос с прежним ключом",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{successKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/enrollments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{successOffering}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"successLocation\", pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Проверить, что мест больше нет",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{secondToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/enrollments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{successOffering}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"NO_SEATS\", () => pm.expect(pm.response.json().code).to.eql(\"NO_SEATS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Посмотреть итог записи",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{successLocation}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const actual = pm.response.json().status; if (actual === \"PENDING\") console.log(\"Повторите запрос через секунду.\"); else pm.test(\"Итоговое состояние CONFIRMED\", () => pm.expect(actual).to.eql(\"CONFIRMED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Посмотреть активные потоки",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/memberships?page=1&size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Посмотреть карточку уведомления",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications?size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Выставить оценку после активации",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/grades",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{successOffering}}\",\n  \"studentId\": \"{{studentId}}\",\n  \"workId\": \"{{$guid}}\",\n  \"score\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Отказ и компенсация",
+      "item": [
+        {
+          "name": "Опубликовать поток для сценария отказа",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/offerings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discipline\": \"Опубликовать поток для сценария отказа\",\n  \"teacherId\": \"{{teacherId}}\",\n  \"capacity\": 1,\n  \"acceptUntil\": \"{{acceptUntil}}\",\n  \"schedule\": [\n    {\n      \"day\": \"MON\",\n      \"start\": \"09:00\",\n      \"end\": \"10:30\",\n      \"room\": \"А-101\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"acceptUntil\", new Date(Date.now() + 3600000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"failureOffering\", pm.response.json().offeringId);",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"failureKey\", pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Записать студента, которому Classroom откажет",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rejectedToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{failureKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/enrollments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{failureOffering}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"failureLocation\", pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Посмотреть отмену заявки",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rejectedToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{failureLocation}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const actual = pm.response.json().status; if (actual === \"PENDING\") console.log(\"Повторите запрос через секунду.\"); else pm.test(\"Итоговое состояние CANCELLED\", () => pm.expect(actual).to.eql(\"CANCELLED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Проверить список уведомлений об отмене",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rejectedToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications?size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Записать второго студента на освобождённое место",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{secondToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/enrollments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offeringId\": \"{{failureOffering}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"replacementLocation\", pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Посмотреть подтверждение второго студента",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{secondToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{replacementLocation}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const actual = pm.response.json().status; if (actual === \"PENDING\") console.log(\"Повторите запрос через секунду.\"); else pm.test(\"Итоговое состояние CONFIRMED\", () => pm.expect(actual).to.eql(\"CONFIRMED\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

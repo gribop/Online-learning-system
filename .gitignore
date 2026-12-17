@@ -1,0 +1,4 @@
+/.lab4-data/
+/node_modules/
+*.sqlite-wal
+*.sqlite-shm

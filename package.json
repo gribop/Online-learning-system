@@ -1,0 +1,14 @@
+{
+  "name": "online-learning-system-lab4",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/lab4-start.mjs",
+    "test": "node --test",
+    "demo": "node scripts/lab4-demo.mjs",
+    "demo:local": "node scripts/lab4-show.mjs"
+  }
+}
